@@ -2,7 +2,7 @@
 
 The NCR tool as an app you add to the Home Screen. It works with no signal, keeps everything on the device, and can sync between your devices through Supabase. It is the same tool as the Claude, Teams, desktop and web editions (one source file, `aletek-rca.html`), with this folder adding offline storage, photos, sync, backup, the printable report and the Excel register.
 
-- **Live app:** https://williamrieck92-lgtm.github.io/aletek-ncm/ (once the repo is pushed and Pages is on)
+- **Live app:** https://williamrieck1991.github.io/aletek-ncm/ (once the repo is pushed and Pages is on)
 - No login to open the app. Sign-in is only for cloud sync, once per device.
 - The AI coach needs Claude, so in this app it shows "AI off (offline app)". Everything else works.
 
