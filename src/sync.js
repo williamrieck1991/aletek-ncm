@@ -63,6 +63,12 @@ async function call(path, init2 = {}, auth = true) {
     clearTimeout(t);
   }
 }
+/** POST to a Supabase Edge Function as the signed-in user (used for the AI). Returns the Response. */
+async function callFunction(name, body, signal) {
+  if (!cfg) throw new SyncError(401, "Not signed in");
+  const headers = { apikey: cfg.anonKey, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" };
+  return fetch(`${base()}/functions/v1/${name}`, { method: "POST", headers, body: JSON.stringify(body), signal });
+}
 async function storeSession(j) {
   session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at ?? Math.floor(Date.now() / 1e3) + (j.expires_in ?? 3600), user_id: j.user?.id };
   await idbPut("kv", "sync_session", session);
@@ -312,6 +318,7 @@ async function carryOver() {
   return out;
 }
 export {
+  callFunction,
   carryOver,
   config,
   connect,

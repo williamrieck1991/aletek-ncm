@@ -2279,9 +2279,9 @@ async function openCase(id,t){cur=id;const c=C();if(!c)return;tab=t||tabsOf(c)[0
 /* before editing, pull the latest saved version so a stale copy can never overwrite a colleague's work */
 async function freshen(){if(Store.mode!=='db')return;try{const snap=await Store.col.get();Store.apply(snap)}catch(e){}}
 function setAI(){const s=$('#aiState');
- if(CAP.sample){s.textContent='AI ready';s.title='Claude drafts and coaches using your Claude account'}
+ if(CAP.sample){s.textContent='AI ready';s.title=window.ALETEK_PWA?'Claude drafts and coaches (needs signal)':'Claude drafts and coaches using your Claude account'}
  else if(CAP.framed&&!CAP.ready){s.textContent='Connecting…'}
- else{s.textContent=(window.aletekDesktop||(HOST&&HOST.hasSettings))?'AI off: see Settings':window.ALETEK_PWA?'AI off (offline app)':CAP.framed?'AI off':'AI off: open in Claude';s.title='AI features work when this page is opened in Claude'}}
+ else{s.textContent=(window.aletekDesktop||(HOST&&HOST.hasSettings))?'AI off: see Settings':window.ALETEK_PWA?'AI off: turn on sync':CAP.framed?'AI off':'AI off: open in Claude';s.title=window.ALETEK_PWA?'Turn on cloud sync (Backup and sync) to use the AI':'AI features work when this page is opened in Claude'}}
 
 /* ================= events ================= */
 document.addEventListener('input',e=>{

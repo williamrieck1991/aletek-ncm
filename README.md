@@ -4,7 +4,7 @@ The NCR tool as an app you add to the Home Screen. It works with no signal, keep
 
 - **Live app:** https://williamrieck1991.github.io/aletek-ncm/ (once the repo is pushed and Pages is on)
 - No login to open the app. Sign-in is only for cloud sync, once per device.
-- The AI coach needs Claude, so in this app it shows "AI off (offline app)". Everything else works.
+- AI (coach, drafting) works once cloud sync is on and the AI is set up in Supabase (below). It needs signal; everything else works offline.
 
 ## Install on iPhone or iPad
 
@@ -42,6 +42,24 @@ The app uses your existing Supabase project (`kelykmqzfajgzfogtkua`, the one the
 - The cloud keeps the last 10 versions: Backup and sync → **Recovery points…** → **Load this version**.
 - Free Supabase projects pause after 7 days without use. The app keeps working and shows a sync problem; restore the project on supabase.com and it carries on.
 
+## AI: set-up (once)
+
+The Anthropic API key is kept in Supabase, never on your iPhone, iPad or PC. The app sends AI requests to a small Supabase function (`ncm-ai`) using your sync sign-in; the function checks the sign-in and calls Claude (Opus 5.5, the same settings as the desktop edition). The app can't choose the model or how much it spends per request.
+
+1. **API key.** console.anthropic.com → sign in or create an account → Billing (add a card or credit; this is pay-as-you-go and separate from any Claude subscription) → **API keys → Create key**. Copy it; you'll only see it once.
+2. **Store the key in Supabase.** Your project → **Edge Functions → Secrets → Add new secret**:
+   - `ANTHROPIC_API_KEY` = the key
+   - `ALLOWED_EMAILS` = your sync sign-in email (optional, recommended: only this account can use the AI)
+3. **Create the function.** **Edge Functions → Deploy a new function → Via Editor** → name it `ncm-ai` → replace the sample code with all of [`supabase/functions/ncm-ai/index.ts`](https://raw.githubusercontent.com/williamrieck1991/aletek-ncm/main/supabase/functions/ncm-ai/index.ts) → **Deploy function**.
+4. **Function settings:** turn **Verify JWT** ("Enforce JWT verification") **off**. The function checks your sign-in itself on every call, and Supabase's newer keys don't work with that switch on.
+5. In the app: the header shows **AI ready** on any device with sync on. Ask the coach a question to check it.
+
+What to know:
+- NCR text (and any photos you attach to an AI request) goes to Anthropic only when you press an AI button.
+- If the key leaks, delete it in the Anthropic console and add a new one in Supabase; nothing changes in the app.
+- Set a monthly spend limit in the Anthropic console (Limits) if you want a hard cap.
+- Very long AI requests can hit Supabase's time limit for functions; if that happens, just try again.
+
 ## Backup
 
 - **Back up now** makes one .zip (database and every photo). On iPhone/iPad it opens a viewer: **Share / save** → Save to Files, OneDrive, email.
@@ -70,8 +88,8 @@ The app uses your existing Supabase project (`kelykmqzfajgzfogtkua`, the one the
 
 ```
 npm ci
-npm run sync-source   # copy ../aletek-rca.html (the shared tool) into src/app.html
-npm test              # storage, audit log and triggers, on node:sqlite and sql.js
+npm run sync-source   # copy ../aletek-rca.html (the shared tool) and the shared AI client into src/
+npm test              # storage, audit log and triggers (node:sqlite and sql.js); the ncm-ai function with a fake Claude
 npm run build         # → dist/ (static site, relative paths, service worker generated from the real file list)
 npm run test:e2e      # Playwright: iPhone 13, iPhone SE, iPad, iPad Pro 11 landscape, PC; offline; two-device sync
                       # against a local Supabase stand-in; backup/restore; update path with a persistent profile

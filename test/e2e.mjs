@@ -199,12 +199,27 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   const errA = watch(a);
   await startFresh(a, 'William');
   await raise(a, 'Sync NCR one');
+  assert(/AI off: turn on sync/.test(await a.locator('#aiState').textContent()), 'AI should be off before sync');
   await a.click('#ncmChip');
   await a.waitForSelector('#ncmPanel');
   await useStandin(a, 'cp');
   await a.click('#ncmPanel [data-p="connect"]');
   await chip(a, /Synced/);
   await a.click('#ncmPanel [data-close]');
+
+  // AI: on as soon as sync is on, through the ncm-ai function (real handler, fake Claude in the stand-in)
+  await a.waitForFunction(() => document.getElementById('aiState').textContent === 'AI ready', null, { timeout: 5000 });
+  await a.evaluate(() => openCoach());
+  await a.fill('#chatIn', 'Is the weld undercut a training gap?');
+  await a.locator('#chatSend').click();
+  await a.waitForFunction(() => /Stand-in AI reply \(claude-opus-5-5/.test(document.getElementById('coach').innerText), null, { timeout: 20000 });
+  assert(cloud.aiCalls.length >= 1 && cloud.aiCalls.at(-1).model === 'claude-opus-5-5', 'AI call did not reach the function');
+  // no signal: a clear message, not a hang
+  await A.setOffline(true);
+  const offErr = await a.evaluate(() => CAP.sample('hello').then(() => 'answered', (e) => e.message));
+  await A.setOffline(false);
+  assert(/needs signal/.test(offErr), 'offline AI message: ' + offErr);
+  await a.evaluate(() => document.getElementById('coachClose')?.click());
   assert(cloud.rows.size === 1 || Object.keys(cloud.rows).length === 1, 'no sync row in the stand-in');
   const photosUp = [...(cloud.objects.keys ? cloud.objects.keys() : Object.keys(cloud.objects))].filter((k) => /\/files\//.test(k));
   assert(photosUp.length === 1, `expected 1 photo uploaded, got ${photosUp.length}`);
@@ -216,6 +231,7 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   await b.waitForSelector('#ncmChip', { timeout: 20000 });
   await registerHas(b, 'Sync NCR one');
   await chip(b, /Synced/);
+  assert((await b.locator('#aiState').textContent()) === 'AI ready', 'AI not ready on a device signed in from the first screen');
   // open the record and view the photo full size (fetched from the cloud on demand)
   await b.locator('main tr', { hasText: 'Sync NCR one' }).first().click();
   assert(/^data:image\/jpeg/.test(await showPhoto(b)), 'B could not show the full photo');

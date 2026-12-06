@@ -11,3 +11,9 @@ const html = fs.readFileSync(src, 'utf8');
 if (!html.includes('window.aletekLocal')) throw new Error('The tool source has no offline-edition hooks (window.aletekLocal).');
 fs.writeFileSync(path.join(here, 'src', 'app.html'), html);
 console.log(`src/app.html updated (${Math.round(html.length / 1024)} KB)`);
+
+// the shared AI client (same one the Teams, desktop and web editions use)
+const ai = path.resolve(here, '..', 'teams-deploy', 'web', 'ai-client.js');
+if (!fs.existsSync(ai)) throw new Error('AI client not found: ' + ai);
+fs.copyFileSync(ai, path.join(here, 'src', 'ai-client.js'));
+console.log('src/ai-client.js updated');

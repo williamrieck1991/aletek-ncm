@@ -8,6 +8,7 @@ import { CLOUD } from './cloud-config.js';
 import { buildReport } from './report.js';
 import { exportExcel } from './excel.js';
 import CSS from './host.css';
+import './ai-client.js'; // defines window.aletekAiClient (shared with the other editions)
 
 const sync = rt.sync;
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,6 +45,35 @@ window.aletekLocal = {
     return 'Saved on this device';
   },
   async remove(id) { await ready; rt.removeCase(id); },
+};
+
+// ---------- AI: through the Supabase function "ncm-ai", which holds the Anthropic key ----------
+async function aiSend(body, signal) {
+  if (!navigator.onLine) throw { code: 'upstream_error', message: 'The AI needs signal. Everything else works offline.' };
+  let r;
+  try { r = await sync.callFunction('ncm-ai', body, signal); }
+  catch (e) {
+    if (e && e.name === 'AbortError') throw { code: 'cancelled', message: 'cancelled' };
+    if (e && (e.status === 401 || e.status === 400)) throw { code: 'not_granted', message: 'Sign in again in Backup and sync to use the AI.' };
+    throw { code: 'upstream_error', message: 'The AI couldn’t be reached. Check your signal.' };
+  }
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) return j;
+  if (r.status === 404) throw { code: 'not_granted', message: 'The AI isn’t set up in Supabase yet (function ncm-ai).' };
+  throw { code: j.code || 'upstream_error', message: j.error || `AI error ${r.status}` };
+}
+const aiSample = window.aletekAiClient(aiSend);
+/** Turn the AI on or off in the running tool (after connecting or disconnecting sync). */
+function refreshAI() {
+  try { CAP.sample = sync.config() ? aiSample : null; setAI(); } catch { /* tool not started yet */ }
+}
+window.aletekHost = {
+  label: 'This device',
+  async use(name) {
+    if (name !== 'sample') return null; // storage, photos and files come through the hooks above
+    await ready.catch(() => {});
+    return sync.config() ? aiSample : null;
+  },
 };
 
 function fatal(e) {
@@ -284,12 +314,13 @@ ${s.state === 'signed-out' ? connectFields('cp', true) + '<div class="ncm-row"><
     if (p === 'connect') run(b, async () => {
       const remote = await sync.connect(readConnect(o, 'cp'), o.querySelector('#cpPw').value);
       await sync.syncNow().catch(() => {});
+      refreshAI();
       o.remove(); panel();
       note(remote ? 'Sync is on. The cloud already had records: if a prompt appears, choose which copy to keep.' : 'Sync is on. This device’s records are now in the cloud.');
     });
-    if (p === 'signin') run(b, async () => { await sync.connect(sync.config(), o.querySelector('#cpPw').value); await sync.syncNow().catch(() => {}); o.remove(); panel(); });
+    if (p === 'signin') run(b, async () => { await sync.connect(sync.config(), o.querySelector('#cpPw').value); await sync.syncNow().catch(() => {}); refreshAI(); o.remove(); panel(); });
     if (p === 'sync') run(b, async () => { const r = await sync.syncNow(); msg(r === 'conflict' ? 'Both copies changed: choose one.' : 'Sync finished.'); });
-    if (p === 'disconnect') { if (await confirmAsk('Stop syncing this device? Its records stay on the device and in the cloud.', 'Disconnect')) run(b, async () => { await sync.disconnect(); o.remove(); panel(); }); }
+    if (p === 'disconnect') { if (await confirmAsk('Stop syncing this device? Its records stay on the device and in the cloud.', 'Disconnect')) run(b, async () => { await sync.disconnect(); refreshAI(); o.remove(); panel(); }); }
     if (p === 'versions') run(b, async () => {
       const vs = await sync.listVersions();
       o.querySelector('#cpVersions').innerHTML = `<p class="ncm-mut small">The cloud keeps the last 10 versions. Loading one replaces this device’s records and becomes the newest version on every device.</p><table class="ncm-t">${vs.map((v, i) => `<tr><td>Version ${v.version}${i === 0 ? ' (current)' : ''}</td><td>${i ? `<button data-p="load" data-v="${v.version}">Load this version</button>` : ''}</td></tr>`).join('') || '<tr><td>No versions yet.</td></tr>'}</table>`;
