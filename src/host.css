@@ -1,0 +1,43 @@
+/* Aletek brand (www.aletek.com.au) for the offline edition, layered over the tool's own styles.
+   Status colours (red/amber/green) stay semantic. Montserrat is bundled so it works offline. */
+@font-face{font-family:Montserrat;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/montserrat-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/montserrat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/montserrat-latin-700-normal.woff2) format("woff2")}
+:root,:root[data-theme="light"]{--bar:#1a1819;--pri:#e30414;--acc:#e30414;--bg:#f9f9f9;--mut:#5c5c5c;--brand:#1a1819;
+ --fd:Montserrat,"Segoe UI",Arial,sans-serif;--fb:Montserrat,"Segoe UI",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bar:#1a1819;--pri:#e30414;--acc:#ff4d57;--brand:#f2f0f0}}
+:root[data-theme="dark"]{--bar:#1a1819;--pri:#e30414;--acc:#ff4d57;--brand:#f2f0f0}
+button.pri:hover,.pri:hover{background:#cf0412;border-color:#cf0412}
+header h1{font-weight:700}
+
+/* phones and tablets: safe areas, 16 px inputs (no zoom), 44 px touch targets */
+header{padding-top:max(9px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+main{padding-bottom:max(60px,calc(env(safe-area-inset-bottom) + 60px))}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}button,.btnlike,summary,select{min-height:44px}.ph img{min-height:44px}}
+@media (max-width:600px){#saveState{display:none}header{gap:6px}}
+
+#ncmChip{background:#2b2829;color:#fff;border:1px solid #4a4546;border-radius:999px;padding:4px 12px;font:600 13px var(--fb);cursor:pointer;white-space:nowrap}
+#ncmChip.bad{background:#e30414;border-color:#e30414}
+.ncm-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.ncm-card{background:var(--card);color:var(--ink);border-radius:10px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.ncm-card h2{font:700 18px var(--fd);margin:4px 0 10px}.ncm-card h3{font:700 14px var(--fd);margin:16px 0 4px;color:var(--brand)}
+.ncm-card label{display:block;font-weight:600;font-size:13px;margin:8px 0 3px}.ncm-card input:not([type=file]){width:100%}
+.ncm-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ncm-mut{color:var(--mut)}.small{font-size:12.5px}
+.ncm-err{color:var(--bad);font-weight:600;min-height:0;margin:8px 0 0}.ncm-ok{color:var(--ok);font-weight:600;margin:8px 0 0}.ncm-warn{color:var(--warn);font-weight:600}
+.ncm-t{border-collapse:collapse;width:100%}.ncm-t td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.ncm-file-btn{cursor:pointer}
+.ncm-setup{position:fixed;inset:0;z-index:120;background:#1a1819;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:max(20px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+.ncm-setup .ncm-card{max-height:none}.ncm-setup h1{font:700 20px var(--fd);margin:10px 0 4px}
+.ncm-setup .ncm-logo{height:34px;background:#1a1819;padding:8px 10px;border-radius:6px;display:block}
+.ncm-setup section{border-top:1px solid var(--line);padding:10px 0 12px}.ncm-setup section h2{font-size:16px;margin:6px 0}
+.ncm-setup section button{margin-top:10px}
+.ncm-viewer{position:fixed;inset:0;z-index:130;background:#1a1819;display:flex;flex-direction:column}
+.ncm-vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:#fff;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.ncm-vbar b{font:600 15px var(--fd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ncm-vbody{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+.ncm-vbody iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.ncm-vbody img{max-width:100%;max-height:100%;display:block;margin:auto}
+.ncm-file{padding:30px 20px;text-align:center;color:#1a1819}.ncm-file b{display:block;font-size:16px;word-break:break-all}.ncm-file span{color:#5c5c5c}
+.ncm-banner{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff3e2;color:#4d3005;border-top:3px solid #e30414;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));font-size:14px}
+.ncm-banner span{flex:1;min-width:200px}
+.ncm-fatal{font-family:-apple-system,Arial,sans-serif;padding:24px;max-width:540px}
