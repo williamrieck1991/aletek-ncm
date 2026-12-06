@@ -17,7 +17,12 @@ const touch = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouch
 const note = (msg, bad) => { try { toast(msg, bad ? 'bad' : ''); } catch { alert(msg); } };
 const confirmAsk = async (msg, yes) => { try { return await ask(msg, yes, 'Cancel'); } catch { return confirm(msg); } };
 
+// AI through the Supabase function ncm-ai. Switched off for now (Dec 2026); set to true to bring it back,
+// after the key and function are set up in Supabase (README: AI set-up).
+const AI_ENABLED = false;
+
 window.ALETEK_PWA = true;
+window.ALETEK_AI = AI_ENABLED;
 window.ALETEK_NCRNO = true;
 window.ALETEK_SAVE_MS = 250; // local saves are cheap; a short delay means a quickly closed app keeps the last edit
 window.ALETEK_SITES = ['BDG Bundaberg (Head Office)', 'MKY Mackay', 'RUT Rutherford', 'PER Perth', 'ELP El Paso', 'DEN Denver', 'LAX Los Angeles', 'SFO San Francisco'];
@@ -65,12 +70,12 @@ async function aiSend(body, signal) {
 const aiSample = window.aletekAiClient(aiSend);
 /** Turn the AI on or off in the running tool (after connecting or disconnecting sync). */
 function refreshAI() {
-  try { CAP.sample = sync.config() ? aiSample : null; setAI(); } catch { /* tool not started yet */ }
+  try { CAP.sample = AI_ENABLED && sync.config() ? aiSample : null; setAI(); } catch { /* tool not started yet */ }
 }
 window.aletekHost = {
   label: 'This device',
   async use(name) {
-    if (name !== 'sample') return null; // storage, photos and files come through the hooks above
+    if (name !== 'sample' || !AI_ENABLED) return null; // storage, photos and files come through the hooks above
     await ready.catch(() => {});
     return sync.config() ? aiSample : null;
   },

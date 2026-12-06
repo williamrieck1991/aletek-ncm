@@ -199,7 +199,8 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   const errA = watch(a);
   await startFresh(a, 'William');
   await raise(a, 'Sync NCR one');
-  assert(/AI off: turn on sync/.test(await a.locator('#aiState').textContent()), 'AI should be off before sync');
+  const AI = await a.evaluate(() => window.ALETEK_AI === true); // the AI_ENABLED flag in src/host.js
+  assert((AI ? /AI off: turn on sync/ : /AI off \(offline app\)/).test(await a.locator('#aiState').textContent()), 'AI state before sync');
   await a.click('#ncmChip');
   await a.waitForSelector('#ncmPanel');
   await useStandin(a, 'cp');
@@ -207,6 +208,12 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   await chip(a, /Synced/);
   await a.click('#ncmPanel [data-close]');
 
+  if (!AI) {
+    // switched off: stays off with sync on, and nothing reaches the AI function
+    await a.waitForTimeout(500);
+    assert((await a.locator('#aiState').textContent()) === 'AI off (offline app)', 'AI should stay off with the flag off');
+    assert(!cloud.aiCalls.length, 'AI function was called with AI switched off');
+  } else {
   // AI: on as soon as sync is on, through the ncm-ai function (real handler, fake Claude in the stand-in)
   await a.waitForFunction(() => document.getElementById('aiState').textContent === 'AI ready', null, { timeout: 5000 });
   await a.evaluate(() => openCoach());
@@ -220,6 +227,7 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   await A.setOffline(false);
   assert(/needs signal/.test(offErr), 'offline AI message: ' + offErr);
   await a.evaluate(() => document.getElementById('coachClose')?.click());
+  }
   assert(cloud.rows.size === 1 || Object.keys(cloud.rows).length === 1, 'no sync row in the stand-in');
   const photosUp = [...(cloud.objects.keys ? cloud.objects.keys() : Object.keys(cloud.objects))].filter((k) => /\/files\//.test(k));
   assert(photosUp.length === 1, `expected 1 photo uploaded, got ${photosUp.length}`);
@@ -231,7 +239,7 @@ await step('sync: device A connects, device B loads it, photo fetched on demand,
   await b.waitForSelector('#ncmChip', { timeout: 20000 });
   await registerHas(b, 'Sync NCR one');
   await chip(b, /Synced/);
-  assert((await b.locator('#aiState').textContent()) === 'AI ready', 'AI not ready on a device signed in from the first screen');
+  assert((await b.locator('#aiState').textContent()) === (AI ? 'AI ready' : 'AI off (offline app)'), 'AI state on a device signed in from the first screen');
   // open the record and view the photo full size (fetched from the cloud on demand)
   await b.locator('main tr', { hasText: 'Sync NCR one' }).first().click();
   assert(/^data:image\/jpeg/.test(await showPhoto(b)), 'B could not show the full photo');

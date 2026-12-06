@@ -2,9 +2,9 @@
 
 The NCR tool as an app you add to the Home Screen. It works with no signal, keeps everything on the device, and can sync between your devices through Supabase. It is the same tool as the Claude, Teams, desktop and web editions (one source file, `aletek-rca.html`), with this folder adding offline storage, photos, sync, backup, the printable report and the Excel register.
 
-- **Live app:** https://williamrieck1991.github.io/aletek-ncm/ (once the repo is pushed and Pages is on)
+- **Live app:** https://williamrieck1991.github.io/aletek-ncm/
 - No login to open the app. Sign-in is only for cloud sync, once per device.
-- AI (coach, drafting) works once cloud sync is on and the AI is set up in Supabase (below). It needs signal; everything else works offline.
+- **AI is switched off for now** (the header shows "AI off (offline app)"). It's built and tested; to bring it back, see "AI: set-up" below.
 
 ## Install on iPhone or iPad
 
@@ -43,6 +43,8 @@ The app uses your existing Supabase project (`kelykmqzfajgzfogtkua`, the one the
 - Free Supabase projects pause after 7 days without use. The app keeps working and shows a sync problem; restore the project on supabase.com and it carries on.
 
 ## AI: set-up (once)
+
+> **Switched off for now.** To turn it back on: do steps 1–4 below, then set `AI_ENABLED = true` at the top of `src/host.js`, commit and push. Until then nothing calls the function and there is no cost.
 
 The Anthropic API key is kept in Supabase, never on your iPhone, iPad or PC. The app sends AI requests to a small Supabase function (`ncm-ai`) using your sync sign-in; the function checks the sign-in and calls Claude (Opus 5.5, the same settings as the desktop edition). The app can't choose the model or how much it spends per request.
 
