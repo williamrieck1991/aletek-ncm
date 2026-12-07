@@ -29,6 +29,8 @@ async function step(name, fn) {
   try { await fn(); results.push(`  ok   ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`); }
   catch (e) { failures++; results.push(`  FAIL ${name}\n       ${String(e && e.stack || e).split('\n').slice(0, 14).join('\n       ')}`); }
   console.log(results[results.length - 1]);
+  // on GitHub, failures also become annotations (readable without signing in)
+  if (process.env.GITHUB_ACTIONS && results[results.length - 1].startsWith('  FAIL')) console.log('::error title=e2e::' + results[results.length - 1].replace(/\s+/g, ' ').slice(0, 900));
 }
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 

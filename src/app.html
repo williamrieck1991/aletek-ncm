@@ -3156,7 +3156,7 @@ async function exportPDF(c){
 
 /* ================= boot ================= */
 /* drop-down menus (New ▾): open towards whichever side has room, never wider than the screen */
-document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open)return;const m=d.querySelector(':scope>.menu');if(!m)return;m.style.left='';m.style.right='';m.style.width='';const W=innerWidth,w=Math.min(300,W-16);m.style.width=w+'px';const b=d.getBoundingClientRect();if(b.right-w>=8){m.style.right='0';m.style.left='auto'}else{m.style.right='auto';m.style.left=Math.max(8-b.left,Math.min(0,W-8-w-b.left))+'px'}},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.open)return;const m=d.querySelector(':scope>.menu');if(!m)return;m.style.left='';m.style.right='';m.style.width='';const W=innerWidth,w=Math.min(300,W-16);m.style.width=w+'px';const b=(d.querySelector('summary')||d).getBoundingClientRect(),o=(m.offsetParent||document.body).getBoundingClientRect(),x=Math.max(8,Math.min(b.right-w,W-8-w));m.style.right='auto';m.style.left=(x-o.left)+'px';m.style.top=(b.bottom+6-o.top)+'px'},true);
 /* save straight away when the app is hidden or closed (phones suspend apps within seconds) */
 const flushNow=()=>{if(Store.dirty.size){clearTimeout(Store.timer);Store.flush()}};addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
 async function initCaps(){
