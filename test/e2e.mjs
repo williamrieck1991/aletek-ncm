@@ -124,6 +124,11 @@ for (const [label, dev] of DEVICES) {
     assert((await sideways(page)) === 0, `register scrolls sideways by ${await sideways(page)} px`);
     const hdr = await page.evaluate(() => { const h = document.querySelector('header'); return h.scrollWidth - h.clientWidth; });
     assert(hdr === 0, `header overflows by ${hdr} px`);
+    // the New ▾ menu opens fully on screen
+    await page.locator('summary', { hasText: 'New' }).first().click();
+    const mr = await page.evaluate(() => { const r = document.querySelector('details[open] > .menu').getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
+    assert(mr.l >= 0 && mr.r <= mr.w, `New menu off screen: ${Math.round(mr.l)}..${Math.round(mr.r)} of ${mr.w}`);
+    await page.locator('summary', { hasText: 'New' }).first().click();
     await raise(page, `Weld undercut ${label}`);
     const no = await page.evaluate(() => document.body.innerText.match(/NCR-MKY-\d{4}-\d{3}/)?.[0]);
     assert(no, 'no NCR-MKY-YYYY-nnn number assigned');
