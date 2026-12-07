@@ -128,6 +128,7 @@ for (const [label, dev] of DEVICES) {
     assert(hdr === 0, `header overflows by ${hdr} px`);
     // the New ▾ menu opens fully on screen
     await page.locator('summary', { hasText: 'New' }).first().click();
+    await page.waitForFunction(() => document.querySelector('details[open] > .menu')?.style.left); // placed on the toggle event
     const mr = await page.evaluate(() => { const r = document.querySelector('details[open] > .menu').getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
     assert(mr.l >= 0 && mr.r <= mr.w, `New menu off screen: ${Math.round(mr.l)}..${Math.round(mr.r)} of ${mr.w}`);
     await page.locator('summary', { hasText: 'New' }).first().click();
