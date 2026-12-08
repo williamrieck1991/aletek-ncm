@@ -2923,8 +2923,8 @@ function openImport(){IMP={};mbox.className='box';modal.classList.add('on');mbox
 <p class="hint">${CAP.sample?'Claude reads the document, extracts the fields, rates severity and recommends 5 Whys, Fishbone or 8D. You review everything before it is saved.':'Fields are read from the document text. Open this page in Claude to read screenshots and get AI triage and drafting.'}</p>
 <label id="drop" style="display:block;border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;cursor:pointer;background:var(--soft)">
  <b style="font-size:16px;color:var(--brand)">Drop a file here, click to browse, or press Ctrl+V to paste a screenshot</b><br>
- <span class="hint">Screenshot (PNG/JPG) · PDF report · Word (.docx) · Text · NCR list (CSV / Excel)</span>
- <input type="file" id="impFile" hidden accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.txt,.csv,.tsv,.xlsx,.xls,image/*"></label>
+ <span class="hint">Screenshot (PNG/JPG) · PDF report · Word (.docx) · Text · NCR list (CSV / Excel) · Record backup (.json)</span>
+ <input type="file" id="impFile" hidden accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.txt,.csv,.tsv,.xlsx,.xls,.json,application/json,image/*"></label>
 <p class="hint" style="margin-top:12px">…or paste the text of an email, report or copied Excel rows:</p>
 <textarea id="impTxt" rows="5" placeholder="Paste text here"></textarea>
 <div class="row" style="margin-top:8px"><button class="pri" id="impTxtGo">Read pasted text</button><span id="prog" class="hint" style="margin:0"></span></div>`;
@@ -2935,7 +2935,18 @@ function openImport(){IMP={};mbox.className='box';modal.classList.add('on');mbox
 $('#bImport').onclick=openImport;
 document.addEventListener('paste',e=>{if(!modal.classList.contains('on')||IMP.kind)return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
  if(it){e.preventDefault();const f=it.getAsFile();handle(new File([f],'Pasted screenshot '+new Date().toLocaleString('en-AU'),{type:f.type}))}});
-async function handle(file){try{prog('Reading '+esc(file.name)+'…');const r=await extract(file);r.kind==='table'?showTable(r):await review(r)}catch(err){prog(`<span class="bad">${esc(err.message||err)}</span>`)}}
+async function handle(file){try{prog('Reading '+esc(file.name)+'…');if(/.json$/i.test(file.name)||file.type==='application/json')return await restoreJson(file);const r=await extract(file);r.kind==='table'?showTable(r):await review(r)}catch(err){prog(`<span class="bad">${esc(err.message||err)}</span>`)}}
+/* bring records back exactly as saved by "Backup (JSON)" (one record, a list, or {cases:[...]}) */
+async function restoreJson(file){let d;try{d=JSON.parse(await file.text())}catch(e){throw new Error('This JSON file could not be read.')}
+ const list=(Array.isArray(d)?d:d&&Array.isArray(d.cases)?d.cases:[d&&d.case&&d.case.meta?d.case:d]).filter(c=>c&&typeof c==='object'&&c.meta&&c.type&&c.d0);
+ if(!list.length)throw new Error('This JSON file is not a record backup from this tool.');
+ if(Store.mode==='db'&&!CAP.canWrite)throw new Error('You have view-only access to the register.');
+ if(!await ask(`Restore ${list.length===1?'“'+(list[0].meta.title||'Untitled')+'”':list.length+' records'} from ${file.name}? Everything in the file comes back as it was saved: details, analysis, actions and history.`,'Restore')){closeImp();return}
+ let first=null;for(const raw of list){const n=migrate(strip(raw));n.id=String(n.id||uid());const ex=Store.cases.find(x=>x.id===n.id);
+  if(ex){if(await ask(`“${ex.meta.title}” is already in this register. Replace it with the copy from the file?`,'Replace','Keep both'))Store.cases=Store.cases.filter(x=>x!==ex);else n.id=uid()}
+  if(n.meta.site&&!SITE_LIST.includes(n.meta.site)){const v=String(n.meta.site).toLowerCase(),m=SITE_LIST.find(x=>x.toLowerCase().includes(v));if(m){logEv(n,`Site “${n.meta.site}” matched to “${m}”`);n.meta.site=m}}
+  logEv(n,'Restored from '+file.name);Store.cases.unshift(n);Store.touch(n);first=first||n}
+ closeImp();toast(list.length===1?'Record restored.':list.length+' records restored.');await openCase(first.id)}
 function handleText(t,name){looksTabular(t)?showTable({kind:'table',rows:parseCSV(t),name}):review({kind:'doc',text:t,name})}
 const KEYS=FIELDS.map(f=>f.k);
 async function review(r){IMP=r;let f=r.text?parseDoc(r.text):{},tri=null,aiUsed=false;

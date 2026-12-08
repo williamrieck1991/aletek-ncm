@@ -311,6 +311,32 @@ await step('backup .zip on one device, restore on a new device', async () => {
   await ctx2.close();
 });
 
+await step('restore a record from its JSON backup (from another edition), survives reload', async () => {
+  const rec = { id: 'oldcase1', type: '8d', created: '2026-11-12', updated: 1795719626683, meta: { title: 'Restored 8D from Claude', site: 'Bundaberg', status: 'Open', found: '2026-10-14', ncr: '' },
+    d0: { facts: [{ type: 'FACT', text: 'Fact one', src: '' }] }, d1: { team: [{ name: 'A', dept: 'Production', role: 'Member' }, { name: 'B', dept: 'Quality & CI', role: 'Member' }] },
+    d4: { causes: [{ text: 'Cause 1', cat: 'Process', status: 'Supported' }, { text: 'Cause 2', cat: 'Human', status: 'Eliminated' }], themes: [] },
+    d5: { actions: [{ action: 'Act 1', owner: 'Ted', due: '2026-12-01', status: 'Open' }, { action: 'Act 2', owner: 'Will', due: '2027-01-29', status: 'Open' }] },
+    log: [{ by: 'X', t: '2026-11-12T18:17:08.115Z', what: '8D investigation started' }] };
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  await startFresh(page, 'William');
+  await page.evaluate(() => document.getElementById('bImport').click());
+  await page.setInputFiles('#impFile', { name: 'Restored_8D.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(rec)) });
+  await page.click('#askYes');
+  await registerHas(page, 'Restored 8D from Claude');
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.waitForFunction(() => window.__ncmReady === true, null, { timeout: 15000 });
+  const c = await page.evaluate(() => { const c = Store.cases.find((x) => x.id === 'oldcase1'); return c && { site: c.meta.site, team: c.d1.team.length, causes: c.d4.causes.length, acts: c.d5.actions.length, log: c.log.map((e) => e.what) }; });
+  assert(c, 'restored record missing after reload');
+  assert(c.site === 'BDG Bundaberg (Head Office)', 'site not matched: ' + c.site);
+  assert(c.team === 2 && c.causes === 2 && c.acts === 2, 'content changed: ' + JSON.stringify(c));
+  assert(c.log[0] === '8D investigation started' && c.log.some((w) => /^Restored from Restored_8D\.json/.test(w)), 'history: ' + c.log.join(' | '));
+  assert(!errors.length, 'console errors: ' + errors.join(' | '));
+  await ctx.close();
+});
+
 // ---------- 5. update path ----------
 await step('update: old build + data, new build (max-age=600), reopen ×3, clear HTTP cache, reopen', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ncm-upd-'));
